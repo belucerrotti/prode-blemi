@@ -1,0 +1,10 @@
+[
+  {
+    "id": 1,
+    "home": "Argentina",
+    "away": "Jordania",
+    "startsAt": "2026-06-27T21:00:00Z",
+    "finished": false,
+    "score": { "home": "", "away": "" }
+  }
+]
