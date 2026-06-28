@@ -5,6 +5,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 const GROUP_KEY = (groupId) => `prode-group-${groupId}`;
 const PARTICIPANTS_KEY = (groupId) => `prode-participants-${groupId}`;
 const PREDICTIONS_KEY = (groupId) => `prode-predictions-${groupId}`;
+const PLAYER_NAME_KEY = (groupId) => `prode-player-${groupId}`;
 
 const makeGroupId = () => Math.random().toString(36).slice(2, 10);
 
@@ -15,11 +16,13 @@ const readLocalGroupData = (groupId) => {
     const storedGroup = localStorage.getItem(GROUP_KEY(groupId));
     const storedParticipants = localStorage.getItem(PARTICIPANTS_KEY(groupId));
     const storedPredictions = localStorage.getItem(PREDICTIONS_KEY(groupId));
+    const storedPlayerName = localStorage.getItem(PLAYER_NAME_KEY(groupId));
 
     return {
       name: storedGroup ? JSON.parse(storedGroup).name || 'Mundial 2026' : 'Mundial 2026',
       participants: storedParticipants ? JSON.parse(storedParticipants) : [],
       predictionsByPlayer: storedPredictions ? JSON.parse(storedPredictions) : {},
+      playerName: storedPlayerName || '',
     };
   } catch (error) {
     console.error(error);
@@ -27,11 +30,14 @@ const readLocalGroupData = (groupId) => {
   }
 };
 
-const writeLocalGroupData = (groupId, name, participants, predictionsByPlayer) => {
+const writeLocalGroupData = (groupId, name, participants, predictionsByPlayer, playerName = '') => {
   if (!groupId) return;
   localStorage.setItem(GROUP_KEY(groupId), JSON.stringify({ name }));
   localStorage.setItem(PARTICIPANTS_KEY(groupId), JSON.stringify(participants));
   localStorage.setItem(PREDICTIONS_KEY(groupId), JSON.stringify(predictionsByPlayer));
+  if (playerName) {
+    localStorage.setItem(PLAYER_NAME_KEY(groupId), playerName);
+  }
 };
 
 const parseScore = (value) => {
@@ -120,6 +126,9 @@ function App() {
           setGroupName(localData.name || 'Mundial 2026');
           setParticipants(localData.participants || []);
           setPredictionsByPlayer(localData.predictionsByPlayer || {});
+          if (localData.playerName) {
+            setPlayerName(localData.playerName);
+          }
         }
       }
     };
@@ -198,7 +207,7 @@ function App() {
     setParticipants(nextParticipants);
     setPlayerName(name);
     setAlias('');
-    writeLocalGroupData(groupId, groupName, nextParticipants, predictionsByPlayer);
+    writeLocalGroupData(groupId, groupName, nextParticipants, predictionsByPlayer, name);
   };
 
   const handlePredictionChange = (matchId, field, value) => {
@@ -229,7 +238,7 @@ function App() {
       const data = await response.json();
       setPredictionsByPlayer(data.group?.predictionsByPlayer || {});
       setActiveMatchId(null);
-      writeLocalGroupData(groupId, groupName, participants, data.group?.predictionsByPlayer || {});
+      writeLocalGroupData(groupId, groupName, participants, data.group?.predictionsByPlayer || {}, playerName);
       alert(`Predicción guardada para ${playerName}`);
     } catch (error) {
       const nextPredictions = {
@@ -241,7 +250,7 @@ function App() {
       };
       setPredictionsByPlayer(nextPredictions);
       setActiveMatchId(null);
-      writeLocalGroupData(groupId, groupName, participants, nextPredictions);
+      writeLocalGroupData(groupId, groupName, participants, nextPredictions, playerName);
       alert(`Predicción guardada para ${playerName}`);
     }
   };
@@ -315,6 +324,22 @@ function App() {
               <strong>{groupName}</strong>
               <input className="link-input" readOnly value={shareUrl} />
             </div>
+          </div>
+
+          <div className="participants-section">
+            <h3>Integrantes del grupo ({participants.length})</h3>
+            {participants.length === 0 ? (
+              <p className="empty-text">Aún no hay participantes. Compartí el link para que se sumen.</p>
+            ) : (
+              <ul className="participants-list">
+                {participants.map((name) => (
+                  <li key={name} className={name === playerName ? 'current-player' : ''}>
+                    <span className="participant-name">{name}</span>
+                    {name === playerName && <span className="badge">(Vos)</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="matches-list">
